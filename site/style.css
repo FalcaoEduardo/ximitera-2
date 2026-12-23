@@ -79,6 +79,7 @@ html.anim .stage.gl-on .st-type{opacity:0!important}
 .capa-txt h1{font-size:clamp(38px,min(5.6vw,10.4vh),92px);letter-spacing:-.04em;line-height:.98;text-wrap:balance}.capa-txt h1 em{color:var(--amar)}
 .capa-txt .body{max-width:32em}
 .piloto{position:absolute;z-index:3;right:clamp(0px,2vw,40px);bottom:calc(var(--barra) + clamp(20px,6vh,70px));width:min(48vw,92vh)}
+.piloto-in{position:relative;will-change:transform}
 .piloto img{position:relative;width:100%;height:auto;animation:treme .42s steps(2) infinite}
 @keyframes treme{50%{transform:translateY(2px)}}
 .piloto i{position:absolute;pointer-events:none}

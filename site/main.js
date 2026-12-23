@@ -77,7 +77,7 @@
     return '<header class="stage capa" id="topo" data-palco="capa" style="--viagem:' + (LEVE ? 1.3 : 1.5) + '"><div class="st-pin">' + palcoBase('capa', ' fetchpriority="high"') + '<div class="capa-luz" aria-hidden="true"></div>' +
       '<img class="capa-logo" src="' + C.logo + '" alt="Ximiteraa Motors" width="657" height="101">' +
       '<div class="capa-txt"><p class="px">' + c.kicker + '</p><h1>' + c.titulo + '</h1><p class="body">' + c.texto + '</p><p class="acoes">' + botao(c.botoes[0]) + botao(c.botoes[1], 'vazado') + '</p></div>' +
-      '<div class="piloto"><i class="rastro" aria-hidden="true"></i><i class="farol" aria-hidden="true"></i><i class="sombra" aria-hidden="true"></i><img src="' + C.mascote + '" alt="Mascote da Ximiteraa, uma caveira vermelha de capacete, pilotando uma moto com baú de entregas" width="997" height="835" fetchpriority="high"></div>' +
+      '<div class="piloto"><div class="piloto-in"><i class="rastro" aria-hidden="true"></i><i class="farol" aria-hidden="true"></i><i class="sombra" aria-hidden="true"></i><img src="' + C.mascote + '" alt="Mascote da Ximiteraa, uma caveira vermelha de capacete, pilotando uma moto com baú de entregas" width="997" height="835" fetchpriority="high"></div></div>' +
       '</div></header>';
   }
   function portal() {
@@ -258,11 +258,14 @@
   });
 
   /* capa: o mascote chega pela esquerda e, na rolagem, acelera e sai pela direita enquanto a câmera entra na estrada */
+  /* a entrada move .piloto-in; a tremida do motor é CSS na <img> e a saída na rolagem move .piloto. Um elemento para cada movimento:
+     dois transforms no mesmo elemento brigam e a moto pula. A linha nasce pausada, já com a moto fora da tela. */
   COREO.capa.intro = function (c) {
-    if (window.pageYOffset > window.innerHeight * .4) return;
-    gsap.timeline().from(c.pin.querySelector('.piloto img'), { x: function () { return -window.innerWidth * .9; }, duration: 1.7, ease: 'power3.out' }, 0)
-      .from(c.pin.querySelectorAll('.piloto i'), { opacity: 0, duration: .7 }, 1.1)
-      .from(c.pin.querySelectorAll('.capa-logo, .capa-txt > *'), { autoAlpha: 0, y: 22, duration: .8, ease: 'power3.out', stagger: .08 }, .25);
+    if (window.pageYOffset > window.innerHeight * .4) return null;
+    return gsap.timeline({ paused: true, onComplete: function () { gsap.ticker.lagSmoothing(0); } })
+      .from(c.pin.querySelector('.piloto-in'), { x: function () { return -window.innerWidth * 1.02; }, duration: 1.7, ease: 'power3.out' }, 0)
+      .from(c.pin.querySelector('.farol'), { opacity: 0, duration: .5 }, 1.2)
+      .from(c.pin.querySelectorAll('.capa-logo, .capa-txt > *'), { autoAlpha: 0, y: 22, duration: .8, ease: 'power3.out', stagger: .08 }, .1);
   };
   COREO.capa.linha = function (c, tl, D) {
     if (!LEVE) tl.to(c.e, { z: c.cfg.z, duration: D }, 0);
@@ -294,7 +297,13 @@
     }
     if (c.co.linha) c.co.linha(c, tl, D);
   });
-  Promise.race([cenas[0].ligar(), new Promise(function (ok) { setTimeout(ok, 1200); })]).then(function () { cenas[0].co.intro(cenas[0]); });
+  /* a moto só larga depois do trabalho pesado (WebGL, imagem e carregamento), com teto de 1,8 s */
+  var entrada = cenas[0].co.intro(cenas[0]), motoImg = document.querySelector('.piloto img');
+  if (entrada) gsap.ticker.lagSmoothing(500, 33);   /* se um quadro atrasar durante a entrada, ela desacelera em vez de pular */
+  Promise.race([
+    Promise.all([cenas[0].ligar(), motoImg.decode ? motoImg.decode().catch(function () {}) : 0, new Promise(function (ok) { if (document.readyState === 'complete') ok(); else window.addEventListener('load', ok); })]),
+    new Promise(function (ok) { setTimeout(ok, 1800); })
+  ]).then(function () { if (entrada) requestAnimationFrame(function () { requestAnimationFrame(function () { entrada.play(); }); }); });
 
   /* portal: a foto começa numa moldura e cresce até a tela cheia */
   var pt = document.querySelector('.portal');
